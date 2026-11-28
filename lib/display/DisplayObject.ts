@@ -1570,25 +1570,12 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		//setup transform listeners
 		this._transform.addEventListener(
 			TransformEvent.INVALIDATE_MATRIX3D,
-			(_event: TransformEvent) => {
-				this._invalidateHierarchicalProperty(HierarchicalProperty.SCENE_TRANSFORM);
-			}
+			(_event: TransformEvent) => this._invalidateHierarchicalProperty(HierarchicalProperty.SCENE_TRANSFORM)
 		);
 
 		this._transform.addEventListener(
 			TransformEvent.INVALIDATE_POSITION,
-			(_event: TransformEvent) => {
-				this._invalidateHierarchicalProperty(HierarchicalProperty.SCENE_POSITION);
-				// Only the node whose transform moved notifies its parent.
-				// IHP itself is also used for propagation, which must not
-				// recache a parent that already has a sticky SCENE_POSITION.
-				for (const key in this._containerNodes) {
-					const node = this._containerNodes[key];
-					const parent = node.parent;
-					if (parent)
-						parent.invalidate();
-				}
-			}
+			(_event: TransformEvent) => this._invalidateHierarchicalProperty(HierarchicalProperty.SCENE_POSITION)
 		);
 
 		this._transform.addEventListener(
