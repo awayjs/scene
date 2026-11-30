@@ -11,7 +11,6 @@ import {
 	IAsset,
 	IAbstraction,
 	AbstractionSet,
-	WeakAssetSet,
 } from '@awayjs/core';
 
 import { BlendMode } from '@awayjs/stage';
@@ -218,13 +217,6 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 
 	protected _timelineMasks: DisplayObject[] | undefined;
 	protected _mask: DisplayObject | undefined;
-	// Display objects that use this object as a script or timeline mask.
-	// Set by the owner's mask / timelineMasks setters. A shared
-	// timeline mask has more than one entry.
-	// Named separately from ContainerNode._maskOwners (ancestor nodes
-	// whose masks apply to this node). WeakAssetSet so a disposed owner
-	// can be collected.
-	private _maskedOwners: WeakAssetSet<DisplayObject> | undefined;
 
 	private _mouseEnabled: boolean = true;
 
@@ -369,8 +361,6 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		}
 
 		this.invalidate();
-
-		this.invalidateMaskOwners();
 	}
 
 	public get blendMode() {
@@ -481,8 +471,6 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		this._cacheAsBitmap = value;
 
 		this._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
-
-		this.invalidateMaskOwners();
 	}
 
 	/**
@@ -610,8 +598,6 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		this._filters = v;
 		this._invalidateStyle();
 		this.invalidate();
-
-		this.invalidateMaskOwners();
 	}
 
 	public get filters() {
@@ -693,16 +679,10 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		if (this._mask === value)
 			return;
 
-		// remove older script mask
-		if (this._mask)
-			this._mask._removeMaskOwner(this);
-
 		this._mask = value;
 
-		if (value) {
+		if (value)
 			value.maskMode = true;
-			value._addMaskOwner(this);
-		}
 
 		this._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
 	}
@@ -718,8 +698,6 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		this._maskMode = value;
 
 		this._maskId = value ? this.id : -1;
-		if (!value)
-			this._maskedOwners = undefined;
 
 		this._updateMaskMode();
 	}
@@ -1414,18 +1392,7 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 			}
 		}
 
-		// Drop this owner from masks no longer applied (keep maskMode
-		// if another owner still shares the mask).
-		for (let i = oldMasks.length - 1; i >= 0 ; i--)
-			oldMasks[i]._removeMaskOwner(this);
-
 		this._timelineMasks = masks;
-		if (masks) {
-			for (let i = 0; i < masks.length; i++) {
-				if (masks[i])
-					masks[i]._addMaskOwner(this);
-			}
-		}
 
 		this._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
 	}
@@ -1756,30 +1723,6 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 	public _invalidateHierarchicalProperty(propDirty: HierarchicalProperty): void {
 		for (const key in this._containerNodes)
 			this._containerNodes[key].invalidateHierarchicalProperty(propDirty);
-	}
-
-	public invalidateMaskOwners(): void {
-		if (this._maskedOwners)
-			this._maskedOwners.forEach((owner) => {
-				owner._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
-			});
-	}
-
-	private _addMaskOwner(owner: DisplayObject): void {
-		if (!this._maskedOwners)
-			this._maskedOwners = new WeakAssetSet<DisplayObject>();
-		this._maskedOwners.add(owner);
-	}
-
-	private _removeMaskOwner(owner: DisplayObject): void {
-		const owners = this._maskedOwners;
-		if (!owners)
-			return;
-		owners.remove(owner);
-		if (!owners.numAssets) {
-			this._maskedOwners = undefined;
-			this.maskMode = false;
-		}
 	}
 
 	/**
