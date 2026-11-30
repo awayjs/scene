@@ -370,10 +370,7 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 
 		this.invalidate();
 
-		if (this._maskedOwners)
-			this._maskedOwners.forEach((owner) => {
-				owner._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
-			});
+		this.invalidateMaskOwners();
 	}
 
 	public get blendMode() {
@@ -485,10 +482,7 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 
 		this._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
 
-		if (this._maskedOwners)
-			this._maskedOwners.forEach((owner) => {
-				owner._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
-			});
+		this.invalidateMaskOwners();
 	}
 
 	/**
@@ -617,10 +611,7 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		this._invalidateStyle();
 		this.invalidate();
 
-		if (this._maskedOwners)
-			this._maskedOwners.forEach((owner) => {
-				owner._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
-			});
+		this.invalidateMaskOwners();
 	}
 
 	public get filters() {
@@ -727,8 +718,10 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		this._maskMode = value;
 
 		this._maskId = value ? this.id : -1;
-		if (!value)
+		if (!value) {
+			this.invalidateMaskOwners();
 			this._maskedOwners = undefined;
+		}
 
 		this._updateMaskMode();
 	}
@@ -1765,6 +1758,13 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 	public _invalidateHierarchicalProperty(propDirty: HierarchicalProperty): void {
 		for (const key in this._containerNodes)
 			this._containerNodes[key].invalidateHierarchicalProperty(propDirty);
+	}
+
+	public invalidateMaskOwners(): void {
+		if (this._maskedOwners)
+			this._maskedOwners.forEach((owner) => {
+				owner._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
+			});
 	}
 
 	private _addMaskOwner(owner: DisplayObject): void {
