@@ -220,12 +220,11 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 	protected _mask: DisplayObject | undefined;
 	// Display objects that use this object as a script or timeline mask.
 	// Set by the owner's mask / timelineMasks setters. A shared
-	// timeline mask has more than one entry. IHP invalidates these
-	// owners when this mask (or an ancestor) moves.
+	// timeline mask has more than one entry.
 	// Named separately from ContainerNode._maskOwners (ancestor nodes
 	// whose masks apply to this node). WeakAssetSet so a disposed owner
 	// can be collected.
-	public _maskedOwners: WeakAssetSet<DisplayObject> | undefined;
+	private _maskedOwners: WeakAssetSet<DisplayObject> | undefined;
 
 	private _mouseEnabled: boolean = true;
 
@@ -364,7 +363,6 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 			return;
 		}
 
-		const was = this._rendersAsImage();
 		this._blendMode = v;
 		if (v === BlendMode.OVERLAY) {
 			this._transform.invalidateColorTransform();
@@ -372,7 +370,7 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 
 		this.invalidate();
 
-		if (this._maskedOwners && was !== this._rendersAsImage())
+		if (this._maskedOwners)
 			this._maskedOwners.forEach((owner) => {
 				owner._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
 			});
@@ -483,12 +481,11 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		if (this._cacheAsBitmap == value)
 			return;
 
-		const was = this._rendersAsImage();
 		this._cacheAsBitmap = value;
 
 		this._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
 
-		if (this._maskedOwners && was !== this._rendersAsImage())
+		if (this._maskedOwners)
 			this._maskedOwners.forEach((owner) => {
 				owner._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
 			});
@@ -616,12 +613,11 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 			return;
 		}
 
-		const was = this._rendersAsImage();
 		this._filters = v;
 		this._invalidateStyle();
 		this.invalidate();
 
-		if (this._maskedOwners && was !== this._rendersAsImage())
+		if (this._maskedOwners)
 			this._maskedOwners.forEach((owner) => {
 				owner._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
 			});
@@ -1769,15 +1765,6 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 	public _invalidateHierarchicalProperty(propDirty: HierarchicalProperty): void {
 		for (const key in this._containerNodes)
 			this._containerNodes[key].invalidateHierarchicalProperty(propDirty);
-	}
-
-	// Cheap stand-in for ContainerNode.renderToImage, used to dirty
-	// mask owners only when cacheAsBitmap, filters, or blendMode can
-	// flip whether this object is applied as a bitmap mask.
-	private _rendersAsImage(): boolean {
-		return this._cacheAsBitmap
-			|| !!(this._filters && this._filters.length)
-			|| !!(this.blendMode && this.blendMode !== BlendMode.NORMAL);
 	}
 
 	private _addMaskOwner(owner: DisplayObject): void {
