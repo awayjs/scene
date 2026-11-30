@@ -718,10 +718,8 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		this._maskMode = value;
 
 		this._maskId = value ? this.id : -1;
-		if (!value) {
-			this.invalidateMaskOwners();
+		if (!value)
 			this._maskedOwners = undefined;
-		}
 
 		this._updateMaskMode();
 	}
