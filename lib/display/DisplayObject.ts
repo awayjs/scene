@@ -679,6 +679,9 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		if (this._mask === value)
 			return;
 
+		if (this._mask)
+			this._mask.maskMode = false;
+
 		this._mask = value;
 
 		if (value)
@@ -1391,6 +1394,9 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 				}
 			}
 		}
+
+		for (let i = 0; i < oldMasks.length; i++)
+			oldMasks[i].maskMode = false;
 
 		this._timelineMasks = masks;
 
