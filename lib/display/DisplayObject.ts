@@ -1753,6 +1753,7 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 			this._maskOwners.push(owner);
 	}
 
+	// maskMode is cleared when the last owner is removed.
 	private _removeMaskOwner(owner: DisplayObject): void {
 		const owners = this._maskOwners;
 		if (!owners)
