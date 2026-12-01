@@ -225,7 +225,7 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 	// Named separately from ContainerNode._maskOwners (ancestor nodes
 	// whose masks apply to this node). WeakAssetSet so a disposed owner
 	// can be collected.
-	public _maskedOwners: WeakAssetSet<DisplayObject> | undefined;
+	public _maskOwners: WeakAssetSet<DisplayObject> | undefined;
 
 	private _mouseEnabled: boolean = true;
 
@@ -700,10 +700,6 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		}
 
 		this._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
-	}
-
-	public get maskOwners(): WeakAssetSet<DisplayObject> | undefined {
-		return this._maskedOwners;
 	}
 
 	public get maskMode(): boolean {
@@ -1756,19 +1752,19 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 	}
 
 	private _addMaskOwner(owner: DisplayObject): void {
-		if (!this._maskedOwners)
-			this._maskedOwners = new WeakAssetSet<DisplayObject>();
-		this._maskedOwners.add(owner);
+		if (!this._maskOwners)
+			this._maskOwners = new WeakAssetSet<DisplayObject>();
+		this._maskOwners.add(owner);
 	}
 
 	// maskMode is cleared when the last owner is removed.
 	private _removeMaskOwner(owner: DisplayObject): void {
-		const owners = this._maskedOwners;
+		const owners = this._maskOwners;
 		if (!owners)
 			return;
 		owners.remove(owner);
 		if (!owners.numAssets) {
-			this._maskedOwners = undefined;
+			this._maskOwners = undefined;
 			this.maskMode = false;
 		}
 	}
