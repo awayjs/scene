@@ -11,6 +11,7 @@ import {
 	IAsset,
 	IAbstraction,
 	AbstractionSet,
+	WeakAssetSet,
 } from '@awayjs/core';
 
 import { BlendMode } from '@awayjs/stage';
@@ -218,8 +219,13 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 	protected _timelineMasks: DisplayObject[] | undefined;
 	protected _mask: DisplayObject | undefined;
 	// Display objects that use this object as a script or timeline mask.
-	// Maintained by the owner's mask / timelineMasks setters.
-	private _maskOwners: DisplayObject[] | undefined;
+	// Set by the owner's mask / timelineMasks setters. A shared
+	// timeline mask has more than one entry. IHP invalidates these
+	// owners when this mask (or an ancestor) moves.
+	// Named separately from ContainerNode._maskOwners (ancestor nodes
+	// whose masks apply to this node). WeakAssetSet so a disposed owner
+	// can be collected.
+	public _maskedOwners: WeakAssetSet<DisplayObject> | undefined;
 
 	private _mouseEnabled: boolean = true;
 
@@ -696,8 +702,8 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		this._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
 	}
 
-	public get maskOwners(): DisplayObject[] | undefined {
-		return this._maskOwners;
+	public get maskOwners(): WeakAssetSet<DisplayObject> | undefined {
+		return this._maskedOwners;
 	}
 
 	public get maskMode(): boolean {
@@ -1750,22 +1756,19 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 	}
 
 	private _addMaskOwner(owner: DisplayObject): void {
-		if (!this._maskOwners)
-			this._maskOwners = [];
-		if (this._maskOwners.indexOf(owner) == -1)
-			this._maskOwners.push(owner);
+		if (!this._maskedOwners)
+			this._maskedOwners = new WeakAssetSet<DisplayObject>();
+		this._maskedOwners.add(owner);
 	}
 
 	// maskMode is cleared when the last owner is removed.
 	private _removeMaskOwner(owner: DisplayObject): void {
-		const owners = this._maskOwners;
+		const owners = this._maskedOwners;
 		if (!owners)
 			return;
-		const index = owners.indexOf(owner);
-		if (index != -1)
-			owners.splice(index, 1);
-		if (!owners.length) {
-			this._maskOwners = undefined;
+		owners.remove(owner);
+		if (!owners.numAssets) {
+			this._maskedOwners = undefined;
 			this.maskMode = false;
 		}
 	}
