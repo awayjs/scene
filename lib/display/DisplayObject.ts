@@ -217,6 +217,9 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 
 	protected _timelineMasks: DisplayObject[] | undefined;
 	protected _mask: DisplayObject | undefined;
+	// Display objects that use this object as a script or timeline mask.
+	// Maintained by the owner's mask / timelineMasks setters.
+	private _maskOwners: DisplayObject[] | undefined;
 
 	private _mouseEnabled: boolean = true;
 
@@ -680,14 +683,20 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 			return;
 
 		if (this._mask)
-			this._mask.maskMode = false;
+			this._mask._removeMaskOwner(this);
 
 		this._mask = value;
 
-		if (value)
+		if (value) {
 			value.maskMode = true;
+			value._addMaskOwner(this);
+		}
 
 		this._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
+	}
+
+	public get maskOwners(): DisplayObject[] | undefined {
+		return this._maskOwners;
 	}
 
 	public get maskMode(): boolean {
@@ -1396,9 +1405,15 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		}
 
 		for (let i = 0; i < oldMasks.length; i++)
-			oldMasks[i].maskMode = false;
+			oldMasks[i]._removeMaskOwner(this);
 
 		this._timelineMasks = masks;
+		if (masks) {
+			for (let i = 0; i < masks.length; i++) {
+				if (masks[i])
+					masks[i]._addMaskOwner(this);
+			}
+		}
 
 		this._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
 	}
@@ -1729,6 +1744,26 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 	public _invalidateHierarchicalProperty(propDirty: HierarchicalProperty): void {
 		for (const key in this._containerNodes)
 			this._containerNodes[key].invalidateHierarchicalProperty(propDirty);
+	}
+
+	private _addMaskOwner(owner: DisplayObject): void {
+		if (!this._maskOwners)
+			this._maskOwners = [];
+		if (this._maskOwners.indexOf(owner) == -1)
+			this._maskOwners.push(owner);
+	}
+
+	private _removeMaskOwner(owner: DisplayObject): void {
+		const owners = this._maskOwners;
+		if (!owners)
+			return;
+		const index = owners.indexOf(owner);
+		if (index != -1)
+			owners.splice(index, 1);
+		if (!owners.length) {
+			this._maskOwners = undefined;
+			this.maskMode = false;
+		}
 	}
 
 	/**
