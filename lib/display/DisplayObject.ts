@@ -682,6 +682,7 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		if (this._mask === value)
 			return;
 
+		// remove older script mask
 		if (this._mask)
 			this._mask._removeMaskOwner(this);
 
@@ -1404,7 +1405,9 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 			}
 		}
 
-		for (let i = 0; i < oldMasks.length; i++)
+		// Drop this owner from masks no longer applied (keep maskMode
+		// if another owner still shares the mask).
+		for (let i = oldMasks.length - 1; i >= 0 ; i--)
 			oldMasks[i]._removeMaskOwner(this);
 
 		this._timelineMasks = masks;
