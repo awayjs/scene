@@ -11,7 +11,7 @@ import {
 	ContainerNode,
 	INode,
 	IContainer,
-	Partition,
+	PartitionPool,
 } from '@awayjs/view';
 
 import { RendererBase, RenderGroup, IRendererClass, DefaultRenderer } from '@awayjs/renderer';
@@ -73,7 +73,7 @@ export class Scene {
 			this._mouseManager.unregisterPicker(this._mousePicker);
 
 		this._container = value;
-		this._node = new Partition(this._container).getNode(this._container);
+		this._node = PartitionPool.root.getPartition(this._container).getNode(this._container);
 		this._mousePicker = this._pickPool.getRaycastPicker(this._node);
 		this._tabPicker = this._pickPool.getTabPicker(this._node);
 		this._mousePicker.findClosestCollision = true;
