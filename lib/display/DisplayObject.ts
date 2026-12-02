@@ -1883,6 +1883,10 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 	}
 
 	public getNode(container: IContainer): ContainerNode {
+		const node = container._containerNodes[this.id];
+		if (node)
+			return node;
+
 		return this.abstractions.getAbstraction<ContainerNode>(container);
 	}
 }
