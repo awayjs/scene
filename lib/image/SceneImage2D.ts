@@ -190,7 +190,7 @@ export class SceneImage2D extends BitmapImage2D {
 		//create the view
 		SceneImage2D._view = new View(projection, this._stage);
 		SceneImage2D._root = new DisplayObjectContainer();
-		SceneImage2D._rootNode = SceneImage2D._partitionPool.getPartition(SceneImage2D._root).getNode(SceneImage2D._root);
+		SceneImage2D._rootNode = SceneImage2D._partitionPool.getNode(SceneImage2D._root).getNode(SceneImage2D._root);
 		SceneImage2D._renderer = <DefaultRenderer> RenderGroup
 			.getInstance(DefaultRenderer)
 			.getRenderer(SceneImage2D._view, SceneImage2D._rootNode);
@@ -218,7 +218,7 @@ export class SceneImage2D extends BitmapImage2D {
 		//create the view
 		SceneImage2D._billboardView = new View(projection, this._stage);
 		SceneImage2D._billboardRoot = new DisplayObjectContainer();
-		SceneImage2D._billboardRootNode = SceneImage2D._partitionPool.getPartition(SceneImage2D._billboardRoot).getNode(SceneImage2D._billboardRoot);
+		SceneImage2D._billboardRootNode = SceneImage2D._partitionPool.getNode(SceneImage2D._billboardRoot).getNode(SceneImage2D._billboardRoot);
 		SceneImage2D._billboardRenderer = <DefaultRenderer> RenderGroup
 			.getInstance(DefaultRenderer)
 			.getRenderer(SceneImage2D._billboardView, SceneImage2D._billboardRootNode);
