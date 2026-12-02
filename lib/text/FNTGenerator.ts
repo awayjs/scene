@@ -7,7 +7,7 @@ import { Stage, BitmapImage2D } from '@awayjs/stage';
 import { DefaultRenderer, RenderGroup } from '@awayjs/renderer';
 
 import { DisplayObjectContainer } from '../display/DisplayObjectContainer';
-import { PartitionPool, View } from '@awayjs/view';
+import { Partition, View } from '@awayjs/view';
 import { Sprite } from '../display/Sprite';
 import { Shape } from '@awayjs/graphics';
 import { FNTGeneratorBase } from './FNTGeneratrorBase';
@@ -15,7 +15,7 @@ import { FNTGeneratorBase } from './FNTGeneratrorBase';
 export class FNTGenerator extends FNTGeneratorBase {
 	private _view: View;
 	private _root: DisplayObjectContainer;
-	private _partitionPool: PartitionPool = new PartitionPool();
+	private _partition: Partition = new Partition();
 	private _renderer: DefaultRenderer;
 
 	constructor(stage: Stage) {
@@ -35,7 +35,7 @@ export class FNTGenerator extends FNTGeneratorBase {
 		this._root = new DisplayObjectContainer();
 		this._renderer = <DefaultRenderer> RenderGroup
 			.getInstance(DefaultRenderer)
-			.getRenderer(this._view, this._partitionPool.getPartition(this._root).getNode(this._root));
+			.getRenderer(this._view, this._partition.getNode(this._root).getNode(this._root));
 
 		//set the view properties
 		this._renderer.view.projection = projection;
