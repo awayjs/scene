@@ -15,6 +15,7 @@ import { FNTGeneratorBase } from './FNTGeneratrorBase';
 export class FNTGenerator extends FNTGeneratorBase {
 	private _view: View;
 	private _root: DisplayObjectContainer;
+	private _partitionPool: PartitionPool = new PartitionPool();
 	private _renderer: DefaultRenderer;
 
 	constructor(stage: Stage) {
@@ -34,7 +35,7 @@ export class FNTGenerator extends FNTGeneratorBase {
 		this._root = new DisplayObjectContainer();
 		this._renderer = <DefaultRenderer> RenderGroup
 			.getInstance(DefaultRenderer)
-			.getRenderer(this._view, PartitionPool.root.getPartition(this._root).getNode(this._root));
+			.getRenderer(this._view, this._partitionPool.getPartition(this._root).getNode(this._root));
 
 		//set the view properties
 		this._renderer.view.projection = projection;
