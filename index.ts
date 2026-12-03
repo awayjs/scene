@@ -1,4 +1,4 @@
-console.debug('AwayJS - Scene - 0.13.327');
+console.debug('AwayJS - Scene - 0.13.332');
 
 export { IDisplayObjectAdapter } from './lib/adapters/IDisplayObjectAdapter';
 export { IMovieClipAdapter } from './lib/adapters/IMovieClipAdapter';
