@@ -7,10 +7,6 @@ import {
 	Vector3D,
 	AssetBase,
 	Loader,
-	IAbstractionPool,
-	IAsset,
-	IAbstraction,
-	AbstractionSet,
 	WeakAssetSet,
 } from '@awayjs/core';
 
@@ -179,11 +175,7 @@ import { Settings } from '../Settings';
  *                         display is not rendering. This is the case when the
  *                         content is either minimized or obscured. </p>
  */
-export class DisplayObject extends AssetBase implements IBitmapDrawable, IContainer, IAbstractionPool {
-
-	private static _store: IAbstraction[] = [];
-
-	readonly abstractions: AbstractionSet;
+export class DisplayObject extends AssetBase implements IBitmapDrawable, IContainer {
 
 	public _renderObjects: Record<number, RenderEntity | _Render_RenderableBase | CacheRenderer> = {};
 	public _containerNodes: Record<number, ContainerNode> = {};
@@ -1550,7 +1542,6 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 	constructor() {
 		super();
 
-		this.abstractions = new AbstractionSet(this);
 		this.cursorType = '';
 		this._isInFocus = false;
 		this._tabEnabled = false;
@@ -1872,17 +1863,5 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 
 	protected _getDefaultBoundingVolume(): BoundingVolumeType {
 		return BoundingVolumeType.BOX_BOUNDS_FAST;
-	}
-
-	public requestAbstraction(asset: IAsset): IAbstraction {
-		return DisplayObject._store.length ? DisplayObject._store.pop() : new ContainerNode();
-	}
-
-	public storeAbstraction(abstraction: IAbstraction): void {
-		DisplayObject._store.push(abstraction);
-	}
-
-	public getNode(container: IContainer): ContainerNode {
-		return this.abstractions.getAbstraction<ContainerNode>(container);
 	}
 }
