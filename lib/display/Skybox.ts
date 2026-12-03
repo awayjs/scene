@@ -315,7 +315,7 @@ export class _Render_Skybox extends _Render_RenderableBase {
 }
 
 import { Plane3D } from '@awayjs/core';
-import { IEntityTraverser, PickGroup } from '@awayjs/view';
+import { IEntityTraverser, PickPool } from '@awayjs/view';
 // import { CacheRenderer } from '@awayjs/renderer';
 
 /**
@@ -331,7 +331,7 @@ export class SkyboxNode extends ContainerNode {
 	 * @returns {boolean}
 	 */
 	public isInFrustum(rootEntity: INode, planes: Array<Plane3D>,
-		numPlanes: number, pickGroup: PickGroup): boolean {
+		numPlanes: number, pickPool: PickPool): boolean {
 		if (this.isInvisible())
 			return false;
 

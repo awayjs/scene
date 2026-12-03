@@ -20,7 +20,8 @@ export class Sprite extends DisplayObjectContainer {
 
 	public static getNewSprite(graphics: Graphics = null, material: IMaterial = null): Sprite {
 		if (Sprite._sprites.length) {
-			const sprite: Sprite = Sprite._sprites.pop();
+			const sprite: Sprite = Sprite._sprites.pop()!;
+			sprite.inheritScale9 = true;
 			sprite.graphics = graphics;
 			sprite.material = material;
 			return sprite;

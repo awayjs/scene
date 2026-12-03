@@ -7,6 +7,11 @@ import {
 	Vector3D,
 	AssetBase,
 	Loader,
+	IAbstractionPool,
+	IAsset,
+	IAbstraction,
+	AbstractionSet,
+	WeakAssetSet,
 } from '@awayjs/core';
 
 import { BlendMode } from '@awayjs/stage';
@@ -174,8 +179,11 @@ import { Settings } from '../Settings';
  *                         display is not rendering. This is the case when the
  *                         content is either minimized or obscured. </p>
  */
-export class DisplayObject extends AssetBase implements IBitmapDrawable, IContainer {
+export class DisplayObject extends AssetBase implements IBitmapDrawable, IContainer, IAbstractionPool {
 
+	private static _store: IAbstraction[] = [];
+
+	readonly abstractions: AbstractionSet;
 	public _renderObjects: Record<number, RenderEntity | _Render_RenderableBase | CacheRenderer> = {};
 	public _containerNodes: Record<number, ContainerNode> = {};
 
@@ -203,12 +211,21 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 
 	private _alignmentMode: AlignmentMode = AlignmentMode.REGISTRATION_POINT;
 	private _scale9Grid: Rectangle;
+	private _inheritScale9: boolean = true;
 	protected _transform: Transform;
 	private _visible: boolean = true;
 	private _maskId: number = -1;
 
 	protected _timelineMasks: DisplayObject[] | undefined;
 	protected _mask: DisplayObject | undefined;
+	// Display objects that use this object as a script or timeline mask.
+	// Set by the owner's mask / timelineMasks setters. A shared
+	// timeline mask has more than one entry. IHP invalidates these
+	// owners when this mask (or an ancestor) moves.
+	// Named separately from ContainerNode._maskOwners (ancestor nodes
+	// whose masks apply to this node). WeakAssetSet so a disposed owner
+	// can be collected.
+	public _maskedOwners: WeakAssetSet<DisplayObject> | undefined;
 
 	private _mouseEnabled: boolean = true;
 
@@ -356,7 +373,12 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 	}
 
 	public get blendMode() {
-		if (!Settings.USE_UNSAFE_BLENDS) {
+		// LAYER, ALPHA and ERASE only composite a group with its own alpha,
+		// which renders exactly on the GPU, so they are honoured without the unsafe flag
+		if (!Settings.USE_UNSAFE_BLENDS
+			&& this._blendMode !== BlendMode.LAYER
+			&& this._blendMode !== BlendMode.ALPHA
+			&& this._blendMode !== BlendMode.ERASE) {
 			return '';
 		}
 
@@ -445,27 +467,18 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 	 * performance increases when the movie clip is translated(when its <i>x</i>
 	 * and <i>y</i> position is changed).</p>
 	 */
-	private _bitmapCache: boolean;
+	private _cacheAsBitmap: boolean;
 	public get cacheAsBitmap() {
-		return this._bitmapCache;
+		return this._cacheAsBitmap;
 	}
 
-	public set cacheAsBitmap(v: boolean) {
-		if (v === this._bitmapCache) {
+	public set cacheAsBitmap(value: boolean) {
+		if (this._cacheAsBitmap == value)
 			return;
-		}
 
-		if (!Settings.USE_UNSAFE_CACHE_AS_BITMAP) {
-			return;
-		}
+		this._cacheAsBitmap = value;
 
-		v && console.warn(
-			'[@scene/DisplayObject] Unsafe cacheAsBitmap is enabled!' +
-			'You can disable it by `Settings.USE_UNSAFE_CACHE_AS_BITMAP = false`'
-			,this.id
-		);
-
-		this._bitmapCache = v;
+		this._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
 	}
 
 	/**
@@ -592,6 +605,7 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 
 		this._filters = v;
 		this._invalidateStyle();
+		this.invalidate();
 	}
 
 	public get filters() {
@@ -672,15 +686,16 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 	public set mask(value: DisplayObject | undefined) {
 		if (this._mask === value)
 			return;
-
-		// remove older script mask
-		if (this._mask)
-			this._mask.maskMode = false;
+		const previous = this._mask;
 
 		this._mask = value;
 
-		if (value)
+		if (previous)
+			previous._removeMaskOwner(this);
+		if (value) {
 			value.maskMode = true;
+			value._addMaskOwner(this);
+		}
 
 		this._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
 	}
@@ -826,9 +841,7 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 			if (!this._registrationMatrix3D)
 				return;
 
-			this._registrationMatrix3D._rawData[12] = 0;
-			this._registrationMatrix3D._rawData[13] = 0;
-			this._registrationMatrix3D._rawData[14] = 0;
+			this._registrationMatrix3D.setPosition(0, 0, 0);
 
 			if (this._registrationMatrix3D.isIdentity())
 				this._registrationMatrix3D = null;
@@ -836,9 +849,10 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 			if (!this._registrationMatrix3D)
 				this._registrationMatrix3D = new Matrix3D();
 
-			this._registrationMatrix3D._rawData[12] = -value.x / this._transform.scale.x;
-			this._registrationMatrix3D._rawData[13] = -value.y / this._transform.scale.y;
-			this._registrationMatrix3D._rawData[14] = -value.z / this._transform.scale.z;
+			this._registrationMatrix3D.setPosition(
+				-value.x / this._transform.scale.x,
+				-value.y / this._transform.scale.y,
+				-value.z / this._transform.scale.z);
 		}
 
 		this._invalidateHierarchicalProperty(HierarchicalProperty.SCENE_TRANSFORM);
@@ -862,9 +876,7 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 			if (!this._registrationMatrix3D)
 				return;
 
-			this._registrationMatrix3D._rawData[0] = 1;
-			this._registrationMatrix3D._rawData[5] = 1;
-			this._registrationMatrix3D._rawData[10] = 1;
+			this._registrationMatrix3D.setScale(1, 1, 1);
 
 			if (this._registrationMatrix3D.isIdentity())
 				this._registrationMatrix3D = null;
@@ -872,9 +884,7 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 			if (!this._registrationMatrix3D)
 				this._registrationMatrix3D = new Matrix3D();
 
-			this._registrationMatrix3D._rawData[0] = value.x;
-			this._registrationMatrix3D._rawData[5] = value.y;
-			this._registrationMatrix3D._rawData[10] = value.z;
+			this._registrationMatrix3D.setScale(value.x, value.y, value.z);
 		}
 
 		this._invalidateHierarchicalProperty(HierarchicalProperty.SCENE_TRANSFORM);
@@ -1030,6 +1040,18 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 	 *
 	 * @throws ArgumentError If you pass an invalid argument to the method.
 	 */
+	public get inheritScale9(): boolean {
+		return this._inheritScale9;
+	}
+
+	public set inheritScale9(value: boolean) {
+		if (this._inheritScale9 === value)
+			return;
+
+		this._inheritScale9 = value;
+		this._invalidateHierarchicalProperty(HierarchicalProperty.SCALE9);
+	}
+
 	public get scale9Grid(): Rectangle {
 		return this._scale9Grid;
 	}
@@ -1188,6 +1210,7 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		}
 
 		if (invalidatePos) {
+			this.invalidate();
 			this._transform.invalidatePosition();
 
 			if (value) {
@@ -1369,33 +1392,23 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 	 * @param masks Masks from timeline
 	 */
 	public set timelineMasks(masks: DisplayObject[] | undefined) {
-		const oldMasks: Array<DisplayObject> = this._timelineMasks ? this._timelineMasks : [];
+		if (!masks && !this._timelineMasks)
+			return;
 
-		if (masks) {
-
-			// and make sure that mask mode enabled if not already
-			for (let i = masks.length - 1; i >= 0 ; i--) {
-				const mask = masks[i];
-
-				if (!mask) {
-					console.warn('[DisplayObject] Timeline mask has null value, skipping it');
-					masks.splice(i, 1);
-				} else {
-					const index = oldMasks.indexOf(mask);
-					if (index != -1) {
-						oldMasks.splice(index, 1);
-					} else {
-						mask.maskMode = true;
-					}
-				}
+		const previous = this._timelineMasks || [];
+		// Own the array; never splice the old array or a caller's array.
+		const next = masks?.filter((mask) => !!mask);
+		this._timelineMasks = next;
+		for (const mask of previous) {
+			if (!next || next.indexOf(mask) === -1)
+				mask._removeMaskOwner(this);
+		}
+		if (next) {
+			for (const mask of next) {
+				mask.maskMode = true;
+				mask._addMaskOwner(this);
 			}
 		}
-
-		//set mask mode to false for old masks
-		for (let i = oldMasks.length - 1; i >= 0 ; i--)
-			oldMasks[i].maskMode = false;
-
-		this._timelineMasks = masks;
 
 		this._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
 	}
@@ -1456,7 +1469,7 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		if (this._transform.position.x == val)
 			return;
 
-		this._transform.matrix3D._rawData[12] = val;
+		this._transform.matrix3D.setPosition(val, this._transform.position.y, this._transform.position.z);
 
 		this._transform.invalidatePosition();
 	}
@@ -1479,7 +1492,7 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		if (this._transform.position.y == val)
 			return;
 
-		this._transform.matrix3D._rawData[13] = val;
+		this._transform.matrix3D.setPosition(this._transform.position.x, val, this._transform.position.z);
 
 		this._transform.invalidatePosition();
 	}
@@ -1511,7 +1524,7 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		if (this._transform.position.z == val)
 			return;
 
-		this._transform.matrix3D._rawData[14] = val;
+		this._transform.matrix3D.setPosition(this._transform.position.x, this._transform.position.y, val);
 
 		this._transform.invalidatePosition();
 	}
@@ -1527,6 +1540,7 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 	constructor() {
 		super();
 
+		this.abstractions = new AbstractionSet(this);
 		this.cursorType = '';
 		this._isInFocus = false;
 		this._tabEnabled = false;
@@ -1539,11 +1553,18 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 
 		//creation of associated transform object
 		this._transform = new Transform(null);
+		// change to true only after coordinated consumers pass.
+		this._transform.separatePositionInvalidation = false;
 
 		//setup transform listeners
 		this._transform.addEventListener(
 			TransformEvent.INVALIDATE_MATRIX3D,
 			(_event: TransformEvent) => this._invalidateHierarchicalProperty(HierarchicalProperty.SCENE_TRANSFORM)
+		);
+		
+		this._transform.addEventListener(
+			TransformEvent.INVALIDATE_POSITION,
+			(_event: TransformEvent) => this._invalidateHierarchicalProperty(HierarchicalProperty.SCENE_POSITION)
 		);
 
 		this._transform.addEventListener(
@@ -1605,16 +1626,12 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		displayObject.isAVMScene = this.isAVMScene;
 
 		displayObject.isSlice9ScaledMC = this.isSlice9ScaledMC;
+		displayObject.inheritScale9 = this.inheritScale9;
 		displayObject.scale9Grid = this.scale9Grid?.clone();
 
-		if (this._timelineMasks) {
-			// clone mask tree, to avoid corruption
-			displayObject._timelineMasks = this._timelineMasks.slice();
-			// manually call invalidation
-			//displayObject._invalidateHierarchicalProperty(HierarchicalProperty.MASKS);
-		}
+		displayObject.timelineMasks = this._timelineMasks?.slice();
 
-		displayObject._mask = this._mask;
+		displayObject.mask = this._mask;
 
 		this._transform.copyRawDataTo(displayObject._transform);
 	}
@@ -1627,6 +1644,15 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 	}
 
 	public disposeValues(): void {
+		// A disposed/recycled mask must not remain attached to live owners.
+		this._maskedOwners?.forEach((owner) => {
+			if (owner._mask === this)
+				owner.mask = undefined;
+			if (owner._timelineMasks && owner._timelineMasks.indexOf(this) !== -1)
+				owner.timelineMasks = owner._timelineMasks.filter((mask) => mask !== this);
+		});
+		this._maskedOwners = undefined;
+		this.maskMode = false;
 		if (this._parent)
 			this._parent.removeChild(this);
 
@@ -1639,8 +1665,8 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 
 		this._pickObject = null;
 
-		delete this._timelineMasks;
-		delete this._mask;
+		this.timelineMasks = undefined;
+		this.mask = undefined;
 	}
 
 	/**
@@ -1669,9 +1695,11 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		if (!this._registrationMatrix3D)
 			this._registrationMatrix3D = new Matrix3D();
 
-		this._registrationMatrix3D._rawData[12] -= dx / this._transform.scale.x;
-		this._registrationMatrix3D._rawData[13] -= dy / this._transform.scale.y;
-		this._registrationMatrix3D._rawData[14] -= dz / this._transform.scale.z;
+		const raw = this._registrationMatrix3D._rawData;
+		this._registrationMatrix3D.setPosition(
+			raw[12] - dx / this._transform.scale.x,
+			raw[13] - dy / this._transform.scale.y,
+			raw[14] - dz / this._transform.scale.z);
 
 		this._invalidateHierarchicalProperty(HierarchicalProperty.SCENE_TRANSFORM);
 	}
@@ -1721,6 +1749,26 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 	public _invalidateHierarchicalProperty(propDirty: HierarchicalProperty): void {
 		for (const key in this._containerNodes)
 			this._containerNodes[key].invalidateHierarchicalProperty(propDirty);
+	}
+
+	private _addMaskOwner(owner: DisplayObject): void {
+		if (!this._maskedOwners)
+			this._maskedOwners = new WeakAssetSet<DisplayObject>();
+		this._maskedOwners.add(owner);
+	}
+
+	private _removeMaskOwner(owner: DisplayObject): void {
+		// WeakAssetSet counts owners, not script/timeline references.
+		if (owner._mask === this || (owner._timelineMasks && owner._timelineMasks.indexOf(this) !== -1))
+			return;
+		const owners = this._maskedOwners;
+		if (!owners)
+			return;
+		owners.remove(owner);
+		if (!owners.numAssets) {
+			this._maskedOwners = undefined;
+			this.maskMode = false;
+		}
 	}
 
 	/**
@@ -1826,5 +1874,21 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 
 	protected _getDefaultBoundingVolume(): BoundingVolumeType {
 		return BoundingVolumeType.BOX_BOUNDS_FAST;
+	}
+
+	public requestAbstraction(asset: IAsset): IAbstraction {
+		return DisplayObject._store.length ? DisplayObject._store.pop() : new ContainerNode();
+	}
+
+	public storeAbstraction(abstraction: IAbstraction): void {
+		DisplayObject._store.push(abstraction);
+	}
+
+	public getNode(container: IContainer): ContainerNode {
+		// Establish the root first, and honor nodes published during init.
+		if (container !== this && !this._containerNodes[this.id])
+			this.getNode(this);
+		return container._containerNodes[this.id]
+			|| this.abstractions.getAbstraction<ContainerNode>(container);
 	}
 }

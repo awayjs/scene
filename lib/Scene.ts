@@ -7,6 +7,7 @@ import {
 	TabPicker,
 	RaycastPicker,
 	PickGroup,
+	PickPool,
 	ContainerNode,
 	INode,
 	IContainer,
@@ -46,7 +47,7 @@ export class Scene {
 	private _container: IContainer;
 	private _node: INode;
 	private _view: View;
-	private _pickGroup: PickGroup;
+	private _pickPool: PickPool;
 
 	private _time: number = 0;
 	private _deltaTime: number = 0;
@@ -70,10 +71,14 @@ export class Scene {
 		if (this._mousePicker)
 			this._mouseManager.unregisterPicker(this._mousePicker);
 
-		this._container = value;
-		this._node = this._view.getNode(this._container);
-		this._mousePicker = this._pickGroup.getRaycastPicker(this._node);
-		this._tabPicker = this._pickGroup.getTabPicker(this._node);
+		if (this._renderer) {
+			this._renderer.clear();
+			this._renderer = null;
+		}
+  		this._container = value;
+		this._node = this._container.getNode(this._container);
+		this._mousePicker = this._pickPool.getRaycastPicker(this._node);
+		this._tabPicker = this._pickPool.getTabPicker(this._node);
 		this._mousePicker.findClosestCollision = true;
 
 		this._mouseManager.registerPicker(this._mousePicker);
@@ -103,11 +108,16 @@ export class Scene {
 		}
 
 		this._view = value;
+		this._pickPool = PickGroup.getPool(value);
 
 		this._mouseManager = MouseManager.getInstance(this._view.stage);
 
-		if (this._mousePicker)
+		if (this._node) {
+			this._mousePicker = this._pickPool.getRaycastPicker(this._node);
+			this._tabPicker = this._pickPool.getTabPicker(this._node);
+			this._mousePicker.findClosestCollision = true;
 			this._mouseManager.registerPicker(this._mousePicker);
+		}
 
 		if (this._camera)
 			this._view.projection = this._camera.projection;
@@ -129,7 +139,6 @@ export class Scene {
 		this._onProjectionChangedDelegate = (event: CameraEvent) => this._onProjectionChanged(event);
 
 		this._rendererClass = rendererClass || DefaultRenderer;
-		this._pickGroup = PickGroup.getInstance();
 		this.view = view || new View();
 		this.container = container || new DisplayObjectContainer();
 		this.camera = camera || new Camera();
@@ -144,7 +153,7 @@ export class Scene {
 		if (!this._renderer)
 			this._renderer = RenderGroup
 				.getInstance(this._rendererClass)
-				.getRenderer(this._node);
+				.getRenderer(this.view, this._node);
 
 		return this._renderer;
 	}
@@ -324,7 +333,12 @@ export class Scene {
 			this._renderer = null;
 		}
 
-		this._mouseManager.dispose();
+		// The manager is shared by scenes on this stage.
+		if (this._mousePicker)
+			this._mouseManager.unregisterPicker(this._mousePicker);
+		this._mousePicker = null;
+		this._tabPicker = null;
+		this._pickPool = null;
 
 		this._mouseManager = null;
 	}
