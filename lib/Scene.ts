@@ -46,7 +46,7 @@ export class Scene {
 	private _camera: Camera;
 	private _renderer: RendererBase;
 	private _container: IContainer;
-	private _partitionPool: Partition;
+	private _partition: Partition;
 	private _node: INode;
 	private _view: View;
 	private _pickPool: PickPool;
@@ -74,8 +74,8 @@ export class Scene {
 			this._mouseManager.unregisterPicker(this._mousePicker);
 
 		this._container = value;
-		this._partitionPool = new Partition(this._container);
-		this._node = this._partitionPool.globalNode;
+		this._partition = new Partition(this._container);
+		this._node = this._partition.globalNode;
 		this._mousePicker = this._pickPool.getRaycastPicker(this._node);
 		this._tabPicker = this._pickPool.getTabPicker(this._node);
 		this._mousePicker.findClosestCollision = true;
