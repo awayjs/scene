@@ -40,6 +40,8 @@ export class MovieClip extends Sprite {
 	public static getNewMovieClip(timeline: Timeline): MovieClip {
 		if (MovieClip._movieClips.length) {
 			const movieClip: MovieClip = MovieClip._movieClips.pop();
+			// MovieClips do not inherit an ancestor scale9 grid.
+			movieClip.inheritScale9 = false;
 			movieClip.timeline = timeline;
 			return movieClip;
 		}
@@ -150,6 +152,9 @@ export class MovieClip extends Sprite {
 
 	constructor(timeline: Timeline, spriteMode = false) {
 		super();
+
+		// MovieClips do not inherit an ancestor scale9 grid.
+		this.inheritScale9 = false;
 
 		this._soundVolume = 1;
 		this._isButton = false;

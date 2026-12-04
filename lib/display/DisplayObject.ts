@@ -204,6 +204,10 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 
 	private _alignmentMode: AlignmentMode = AlignmentMode.REGISTRATION_POINT;
 	private _scale9Grid: Rectangle;
+
+	// Whether this object takes an ancestor's scale9Grid. Default true.
+	// Script Sprites and all MovieClips set this false before they are placed.
+	public inheritScale9: boolean = true;
 	protected _transform: Transform;
 	private _visible: boolean = true;
 	private _maskId: number = -1;
@@ -1626,6 +1630,7 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		displayObject.isAVMScene = this.isAVMScene;
 
 		displayObject.isSlice9ScaledMC = this.isSlice9ScaledMC;
+		displayObject.inheritScale9 = this.inheritScale9;
 		displayObject.scale9Grid = this.scale9Grid?.clone();
 
 		if (this._timelineMasks)
