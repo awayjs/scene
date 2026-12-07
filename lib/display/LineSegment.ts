@@ -175,14 +175,15 @@ export class _Pick_LineSegment extends _Pick_PickableBase {
 
 	public getBoxBounds(matrix3D: Matrix3D = null, strokeFlag: boolean = true,
 		cache: Box = null, target: Box = null): Box {
-		if (this._orientedBoxBoundsDirty) {
-			this._orientedBoxBoundsDirty = false;
+		// LineSegment has no stroke, so both strokeFlag values share slot 1.
+		if (this._orientedBoxBoundsDirty[1]) {
+			this._orientedBoxBoundsDirty[1] = false;
 
 			const lineSegment: LineSegment = <LineSegment> this.pickable;
 			const startPosition: Vector3D = lineSegment.startPosition;
 			const endPosition: Vector3D = lineSegment.endPosition;
 
-			this._orientedBoxBounds = new Box(Math.min(startPosition.x, endPosition.x),
+			this._orientedBoxBounds[1] = new Box(Math.min(startPosition.x, endPosition.x),
 				Math.min(startPosition.y, endPosition.y),
 				Math.min(startPosition.z, endPosition.z),
 				Math.abs(startPosition.x - endPosition.x),
@@ -191,8 +192,8 @@ export class _Pick_LineSegment extends _Pick_PickableBase {
 		}
 
 		return (matrix3D ?
-			matrix3D.transformBox(this._orientedBoxBounds) :
-			this._orientedBoxBounds).union(target, target || cache);
+			matrix3D.transformBox(this._orientedBoxBounds[1]) :
+			this._orientedBoxBounds[1]).union(target, target || cache);
 	}
 
 	public getSphereBounds(center: Vector3D, matrix3D: Matrix3D = null, strokeFlag: boolean = true,
