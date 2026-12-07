@@ -427,19 +427,20 @@ export class _Pick_Billboard extends _Pick_PickableBase {
 	public getBoxBounds(
 		matrix3D: Matrix3D = null, strokeFlag: boolean = true, cache: Box = null, target: Box = null): Box {
 
-		if (this._orientedBoxBoundsDirty) {
-			this._orientedBoxBoundsDirty = false;
+		// Billboard has no stroke, so both strokeFlag values share slot 1.
+		if (this._orientedBoxBoundsDirty[1]) {
+			this._orientedBoxBoundsDirty[1] = false;
 
 			const billboardRect: Rectangle = (<Billboard> this.pickable).billboardRect;
-			this._orientedBoxBounds = new Box(
+			this._orientedBoxBounds[1] = new Box(
 				billboardRect.x, billboardRect.y, 0,
 				billboardRect.width, billboardRect.height, 0);
 		}
 
 		return (
 			matrix3D
-				? matrix3D.transformBox(this._orientedBoxBounds)
-				: this._orientedBoxBounds).union(target, target || cache);
+				? matrix3D.transformBox(this._orientedBoxBounds[1])
+				: this._orientedBoxBounds[1]).union(target, target || cache);
 	}
 
 	public getSphereBounds(
