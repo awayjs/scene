@@ -852,9 +852,9 @@ export class SceneImage2D extends BitmapImage2D {
 		renderer.view.height = this.height;
 
 		// The source may already have a node in this hierarchy, under the
-		// node of an ancestor drawn earlier. Keep that parent, so the node
-		// is returned to it after the draw and the ancestor's tree stays
-		// connected.
+		// node of an ancestor drawn earlier. Adding it to the root moves it
+		// out of that parent, so it is added back at its display index
+		// after the draw and the ancestor's tree stays connected.
 		const sourceParent: ContainerNode = rootNode.partitionNode.getNode(source).parent;
 		const sourceNode: ContainerNode = rootNode.addChildAt(source, 0);
 		const transformDisabled = sourceNode.transformDisabled;
@@ -878,7 +878,8 @@ export class SceneImage2D extends BitmapImage2D {
 
 		rootNode.removeChildAt(0);
 
-		sourceNode.setParent(sourceParent);
+		if (sourceParent)
+			sourceParent.addChildAt(source, source.parent.getChildIndex(source));
 
 		sourceNode.transformDisabled = transformDisabled;
 
