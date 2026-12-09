@@ -265,7 +265,6 @@ export class SceneImage2D extends BitmapImage2D {
 		this._clearFromDispose = true;
 
 		this.unmarkToUnload();
-		this.unuseWeakRef();
 
 		// drop buffer, because is big
 		this._data = null;
@@ -745,6 +744,9 @@ export class SceneImage2D extends BitmapImage2D {
 
 		//reset material blendMode
 		billboard.material.blendMode = BlendMode.NORMAL;
+
+		// the shared draw billboard must not keep the source image alive
+		billboard.style.image = null;
 	}
 
 	private _drawAsDisplay(
