@@ -6,7 +6,6 @@ import {
 	IPickable,
 } from '@awayjs/view';
 import {
-	MaterialEvent,
 	IMaterial,
 	StyleEvent,
 	IRenderable,
@@ -73,8 +72,6 @@ export class Billboard extends DisplayObjectContainer implements IPickable, IRen
 	private _billboardHeight: number;
 	private _billboardRect: Rectangle;
 
-	private _onInvalidateTextureDelegate: (event: MaterialEvent) => void;
-
 	public static getNewBillboard(
 		material: IMaterial, pixelSnapping: string = 'auto', smoothing: boolean = false): Billboard {
 
@@ -130,13 +127,7 @@ export class Billboard extends DisplayObjectContainer implements IPickable, IRen
 		if (value == this._material)
 			return;
 
-		if (this._material)
-			this._material.removeEventListener(MaterialEvent.INVALIDATE_TEXTURES, this._onInvalidateTextureDelegate);
-
 		this._material = value;
-
-		if (this._material)
-			this._material.addEventListener(MaterialEvent.INVALIDATE_TEXTURES, this._onInvalidateTextureDelegate);
 
 		this._updateDimensions();
 		this._invalidateMaterial();
@@ -176,8 +167,6 @@ export class Billboard extends DisplayObjectContainer implements IPickable, IRen
 
 	constructor(material: IMaterial, _pixelSnapping: string = 'auto', smoothing: boolean = false) {
 		super();
-
-		this._onInvalidateTextureDelegate = (event: MaterialEvent) => this._onInvalidateTexture(event);
 
 		this.style = new Style();
 		this.style.sampler = new ImageSampler(false, smoothing, false);
@@ -255,6 +244,9 @@ export class Billboard extends DisplayObjectContainer implements IPickable, IRen
 			return <Image2D> image;
 		}
 
+		// _onInvalidateImages only hears the billboard's own style, so an image found
+		// on the material style or the texture does not update the dimensions on resize.
+		// Handling that would need an owners WeakAssetSet on MaterialBase.
 		image = this.material.style?.getImageAt(texture);
 		if (image) {
 			return <Image2D> image;
@@ -304,10 +296,9 @@ export class Billboard extends DisplayObjectContainer implements IPickable, IRen
 		this._updateDimensions();
 	}
 
-	/**
-	 * @private
-	 */
-	private _onInvalidateTexture(event: MaterialEvent): void {
+	protected _onInvalidateImages(event: StyleEvent = null): void {
+		super._onInvalidateImages(event);
+
 		this._updateDimensions();
 	}
 }

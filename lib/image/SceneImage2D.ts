@@ -96,11 +96,14 @@ export class SceneImage2D extends BitmapImage2D {
 		this._enforceMSAASupport = false;
 		this._msaaNeedDrop = true;
 
-		// force dispose texture and buffers
-		// MSAA not stored in pool
+		// read back what was drawn on the GPU, then clear the stage abstraction so its
+		// texture is created again without MSAA and uploaded from the CPU data
 		if (this.wasUpload) {
-			// super unload not call sync, we call it
-			super.unload();
+			this.syncData();
+			// the base clear, because SceneImage2D.clear reads back asynchronously
+			super.clear();
+			this.wasUpload = false;
+			this.invalidateGPU();
 		}
 
 		console.debug(
@@ -264,30 +267,12 @@ export class SceneImage2D extends BitmapImage2D {
 	public dispose(): void {
 		this._clearFromDispose = true;
 
-		this.unmarkToUnload();
-		this.unuseWeakRef();
-
 		// drop buffer, because is big
 		this._data = null;
 		this._locked = false;
 		super.dispose();
 
 		this._clearFromDispose = false;
-	}
-
-	public unload() {
-		// query async unload
-		if (this._imageDataDirty) {
-			const t = this.syncData(true);
-
-			// strict quard
-			if (typeof t !== 'boolean') {
-				t.then(() => super.unload());
-				return;
-			}
-		}
-
-		super.unload();
 	}
 
 	public copyTo(target: SceneImage2D): void {
@@ -338,7 +323,6 @@ export class SceneImage2D extends BitmapImage2D {
 		alphaBitmapData?: BitmapImage2D, alphaPoint?: Point, mergeAlpha?: boolean): void {
 
 		this._lastUsedFill = null;
-		this.unmarkToUnload();
 
 		// need drop alpha from source when target is not has alpha
 		mergeAlpha = this.transparent !== source.transparent || mergeAlpha;
@@ -436,7 +420,6 @@ export class SceneImage2D extends BitmapImage2D {
 	): void {
 
 		this._lastUsedFill = null;
-		this.unmarkToUnload();
 
 		if (this._initalFillColor !== null)
 			this.fillRect(this._rect, this._initalFillColor);
@@ -467,8 +450,6 @@ export class SceneImage2D extends BitmapImage2D {
 	}
 
 	public colorTransform(rect: Rectangle, colorTransform: ColorTransform): void {
-		this.unmarkToUnload();
-
 		this._lastUsedFill = null;
 
 		this._stage.colorTransform(this, this, rect, colorTransform);
@@ -517,12 +498,8 @@ export class SceneImage2D extends BitmapImage2D {
 			return;
 		}
 
-		// clear should drop abstraction, but we can't doing this if unloaded
+		// clear drops the abstraction and its texture, so read back the GPU data first
 		const t = this.syncData(true);
-
-		// not require unload, we already doings this
-		this.unmarkToUnload();
-		this.lastUsedTime = -1;
 
 		if (typeof t === 'boolean') {
 			this.wasUpload = false;
@@ -634,8 +611,6 @@ export class SceneImage2D extends BitmapImage2D {
 	{
 	/* eslint-enable */
 
-		this.unmarkToUnload();
-
 		if (source instanceof DisplayObject) {
 			this._drawAsDisplay(source, matrix, colorTransform, blendMode, clipRect, smoothing);
 		} else {
@@ -745,6 +720,9 @@ export class SceneImage2D extends BitmapImage2D {
 
 		//reset material blendMode
 		billboard.material.blendMode = BlendMode.NORMAL;
+
+		// the shared draw billboard must not keep the source image alive
+		billboard.style.image = null;
 	}
 
 	private _drawAsDisplay(
