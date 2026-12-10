@@ -6,7 +6,6 @@ import {
 	IPickable,
 } from '@awayjs/view';
 import {
-	MaterialEvent,
 	IMaterial,
 	StyleEvent,
 	IRenderable,
@@ -63,11 +62,6 @@ import { DisplayObjectContainer } from './DisplayObjectContainer';
 export class Billboard extends DisplayObjectContainer implements IPickable, IRenderable {
 	private static _billboards: Array<Billboard> = new Array<Billboard>();
 
-	// removes the texture listener of a collected billboard from its material
-	private static _materialListeners = new FinalizationRegistry(
-		({ material, listener }: { material: IMaterial, listener: (event: MaterialEvent) => void }) =>
-			material.removeEventListener(MaterialEvent.INVALIDATE_TEXTURES, listener));
-
 	public static assetType: string = '[asset Billboard]';
 
 	public _pickObjects: Record<number, _Pick_PickableBase> = {};
@@ -77,8 +71,6 @@ export class Billboard extends DisplayObjectContainer implements IPickable, IRen
 	private _billboardWidth: number;
 	private _billboardHeight: number;
 	private _billboardRect: Rectangle;
-
-	private _onInvalidateTextureDelegate: (event: MaterialEvent) => void;
 
 	public static getNewBillboard(
 		material: IMaterial, pixelSnapping: string = 'auto', smoothing: boolean = false): Billboard {
@@ -135,18 +127,7 @@ export class Billboard extends DisplayObjectContainer implements IPickable, IRen
 		if (value == this._material)
 			return;
 
-		if (this._material) {
-			this._material.removeEventListener(MaterialEvent.INVALIDATE_TEXTURES, this._onInvalidateTextureDelegate);
-			Billboard._materialListeners.unregister(this);
-		}
-
 		this._material = value;
-
-		if (this._material) {
-			this._material.addEventListener(MaterialEvent.INVALIDATE_TEXTURES, this._onInvalidateTextureDelegate);
-			Billboard._materialListeners.register(
-				this, { material: this._material, listener: this._onInvalidateTextureDelegate }, this);
-		}
 
 		this._updateDimensions();
 		this._invalidateMaterial();
@@ -186,11 +167,6 @@ export class Billboard extends DisplayObjectContainer implements IPickable, IRen
 
 	constructor(material: IMaterial, _pixelSnapping: string = 'auto', smoothing: boolean = false) {
 		super();
-
-		// materials are shared, so their listener only holds the billboard weakly;
-		// it can fire between collection and finalization, hence the deref check
-		const ref = new WeakRef(this);
-		this._onInvalidateTextureDelegate = (event: MaterialEvent) => ref.deref()?._onInvalidateTexture(event);
 
 		this.style = new Style();
 		this.style.sampler = new ImageSampler(false, smoothing, false);
@@ -317,10 +293,9 @@ export class Billboard extends DisplayObjectContainer implements IPickable, IRen
 		this._updateDimensions();
 	}
 
-	/**
-	 * @private
-	 */
-	private _onInvalidateTexture(event: MaterialEvent): void {
+	protected _onInvalidateImages(event: StyleEvent = null): void {
+		super._onInvalidateImages(event);
+
 		this._updateDimensions();
 	}
 }
