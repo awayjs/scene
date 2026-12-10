@@ -96,11 +96,12 @@ export class SceneImage2D extends BitmapImage2D {
 		this._enforceMSAASupport = false;
 		this._msaaNeedDrop = true;
 
-		// read back what was drawn on the GPU, then dispose the texture so it is
-		// created again without MSAA and uploaded from the CPU data
+		// read back what was drawn on the GPU, then clear the stage abstraction so its
+		// texture is created again without MSAA and uploaded from the CPU data
 		if (this.wasUpload) {
 			this.syncData();
-			this._stage.abstractions.getAbstraction<_Stage_BitmapImage2D>(this).dropTexture();
+			// the base clear, because SceneImage2D.clear reads back asynchronously
+			super.clear();
 			this.wasUpload = false;
 			this.invalidateGPU();
 		}
