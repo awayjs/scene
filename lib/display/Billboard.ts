@@ -244,6 +244,9 @@ export class Billboard extends DisplayObjectContainer implements IPickable, IRen
 			return <Image2D> image;
 		}
 
+		// _onInvalidateImages only hears the billboard's own style, so an image found
+		// on the material style or the texture does not update the dimensions on resize.
+		// Handling that would need an owners WeakAssetSet on MaterialBase.
 		image = this.material.style?.getImageAt(texture);
 		if (image) {
 			return <Image2D> image;
