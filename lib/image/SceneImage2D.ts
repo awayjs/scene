@@ -836,8 +836,11 @@ export class SceneImage2D extends BitmapImage2D {
 		const sourceParent: ContainerNode = rootNode.partitionNode.getNode(source).parent;
 		const sourceNode: ContainerNode = rootNode.addChildAt(source, 0);
 		const transformDisabled = sourceNode.transformDisabled;
+		const timelineMasksDisabled = sourceNode.timelineMasksDisabled;
 
 		sourceNode.transformDisabled = true;
+		// the source is drawn without its sibling timeline masks
+		sourceNode.timelineMasksDisabled = true;
 
 		root.transform.colorTransform = colorTransform;
 		// anyway we not support this =))
@@ -859,6 +862,7 @@ export class SceneImage2D extends BitmapImage2D {
 		sourceNode.setParent(sourceParent);
 
 		sourceNode.transformDisabled = transformDisabled;
+		sourceNode.timelineMasksDisabled = timelineMasksDisabled;
 
 		if (useTemp) {
 			// because we copy MSAA into no msaa, it should passed as BLIT
