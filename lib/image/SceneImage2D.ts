@@ -833,6 +833,16 @@ export class SceneImage2D extends BitmapImage2D {
 		// node of an ancestor drawn earlier. Keep that parent, so the node
 		// is returned to it after the draw and the ancestor's tree stays
 		// connected.
+		// Build the tree of an off-stage source from its top, so sibling
+		// masks outside the source are in place when it is drawn.
+		let top: DisplayObject = source;
+
+		while (top.parent)
+			top = top.parent;
+
+		if (top !== source && !Partition.isGlobalContainer(top))
+			rootNode.partitionNode.getNode(top);
+
 		const sourceParent: ContainerNode = rootNode.partitionNode.getNode(source).parent;
 		const sourceNode: ContainerNode = rootNode.addChildAt(source, 0);
 		const transformDisabled = sourceNode.transformDisabled;
