@@ -223,12 +223,16 @@ export class MouseManager {
 		//  in FP6, a mouseclick on non focus-able object still steal the focus
 		//  in newer FP they only steal the focus if the the new hit is focusable
 		if (this._allowFocusOnUnfocusable || this._focusNode.container.tabEnabled) {
-			if (this._focusNode && this._focusNode.container) {
-				this.dispatchEvent(this._focusOut, this._focusNode);
-				this._focusNode.container.setFocus(false, true);
-			}
+			const prevNode = this._focusNode;
 
+			// commit the new focus before dispatching, so that a focus change made from
+			// inside a focusOut / focusIn handler sees the up-to-date focus
 			this._focusNode = node;
+
+			if (prevNode && prevNode.container) {
+				this.dispatchEvent(this._focusOut, prevNode);
+				prevNode.container.setFocus(false, true);
+			}
 
 			if (this._focusNode) {
 				this.dispatchEvent(this._focusIn, this._focusNode);

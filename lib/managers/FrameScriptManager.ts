@@ -246,7 +246,7 @@ export class FrameScriptManager {
 			&& (<any>mcadapter).dispatchStaticEvent) {
 			(<any>mc).just_added_to_timeline = false;
 			(<any>mcadapter).dispatchStaticEvent('added', mcadapter);
-			mc.hasDispatchedAddedToStage = mc.isOnDisplayList();
+			mc.hasDispatchedAddedToStage = Boolean((<any>mcadapter).stage);
 			if (mc.hasDispatchedAddedToStage)
 				(<any>mcadapter).dispatchStaticEvent('addedToStage', mcadapter);
 			// 	todo: this does not dispatch ADDED and ADDED_TO_STAGE on SHAPE,
