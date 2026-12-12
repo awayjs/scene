@@ -526,7 +526,7 @@ export class DisplayObjectContainer extends DisplayObject implements IRenderCont
 		if (child.adapter && (<any>child.adapter).dispatchStaticEvent) {
 			(<any>child.adapter).dispatchStaticEvent('removed', child.adapter);
 		}
-		if ((<any>this.adapter)?.stage && (<any>child.adapter).dispatch_REMOVED_FROM_STAGE) {
+		if ((<any> this.adapter)?.stage && (<any>child.adapter).dispatch_REMOVED_FROM_STAGE) {
 			(<any>child.adapter).dispatch_REMOVED_FROM_STAGE(<DisplayObjectContainer>child);
 		}
 
