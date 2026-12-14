@@ -434,6 +434,10 @@ export class SceneImage2D extends BitmapImage2D {
 			return false;
 		}
 
+		// fill first, so the lazy initial fill doesn't overwrite the result later
+		if (this._initalFillColor !== null)
+			this.fillRect(this._rect, this._initalFillColor);
+
 		const result = this._stage.filterManager.applyFilter (
 			source,
 			this,
