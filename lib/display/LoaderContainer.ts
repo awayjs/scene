@@ -642,7 +642,8 @@ export class LoaderContainer extends DisplayObjectContainer {
 	private _onLoaderComplete(event: LoaderEvent): void {
 		this._content = <DisplayObject> event.content;
 
-		if (this._content)
+		// image parsers complete with an image, not a display object
+		if (this._content instanceof DisplayObject)
 			this.addChild(this._content);
 
 		this.dispatchEvent(event);
