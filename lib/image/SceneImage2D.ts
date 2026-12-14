@@ -434,6 +434,10 @@ export class SceneImage2D extends BitmapImage2D {
 			return false;
 		}
 
+		// fill first, so the lazy initial fill doesn't overwrite the result later
+		if (this._initalFillColor !== null)
+			this.fillRect(this._rect, this._initalFillColor);
+
 		const result = this._stage.filterManager.applyFilter (
 			source,
 			this,
@@ -641,7 +645,7 @@ export class SceneImage2D extends BitmapImage2D {
 
 	private _drawAsBitmap(
 		source: BitmapImage2D, matrix?: Matrix, colorTransform?: ColorTransform,
-		blendMode?: string, _clipRect?: Rectangle, smoothing?: boolean
+		blendMode?: string, clipRect?: Rectangle, smoothing?: boolean
 	) {
 		// default global blend mode
 		blendMode = blendMode || BlendMode.LAYER;
@@ -656,7 +660,8 @@ export class SceneImage2D extends BitmapImage2D {
 		const stage = this._stage;
 		const mappedBlend = SceneImage2D._mapSupportedBlendMode(blendMode);
 		const supportNativeBlend = !blendMode || mappedBlend !== BlendMode.LAYER || blendMode == BlendMode.LAYER;
-		const useTmp = (!supportNativeBlend || this === source);
+		// a clipRect is applied when the temp is copied back
+		const useTmp = (!supportNativeBlend || this === source || !!clipRect);
 		const target = useTmp ?
 			stage.filterManager.popTemp(this.width, this.height, false)
 			: this;
@@ -706,10 +711,14 @@ export class SceneImage2D extends BitmapImage2D {
 
 		//
 		if (useTmp) {
+			const clip = clipRect ? clipRect.intersection(this.rect) : this.rect;
+
+			TMP_POINT.setTo(clip.x, clip.y);
+
 			stage.filterManager.copyPixels(
 				target,
 				this,
-				this.rect,
+				clip,
 				TMP_POINT,
 				true,
 				blendMode
@@ -727,7 +736,7 @@ export class SceneImage2D extends BitmapImage2D {
 
 	private _drawAsDisplay(
 		source: DisplayObject, matrix?: Matrix, colorTransform?: ColorTransform,
-		blendMode: string = '', _clipRect?: Rectangle, _smoothing?: boolean
+		blendMode: string = '', clipRect?: Rectangle, _smoothing?: boolean
 	) {
 		// default global blend mode
 		blendMode = blendMode || BlendMode.LAYER;
@@ -753,7 +762,7 @@ export class SceneImage2D extends BitmapImage2D {
 
 		// we should run compositor when blendMode !== LAYER (default)
 		// or when we use MSAA + fill is not flat.
-		const useBlend = blendMode !== BlendMode.LAYER || (this._lastUsedFill === null && nativeMSAA);
+		const useBlend = blendMode !== BlendMode.LAYER || !!clipRect || (this._lastUsedFill === null && nativeMSAA);
 
 		const useTemp = useBlend || nativeMSAA;
 
@@ -876,10 +885,14 @@ export class SceneImage2D extends BitmapImage2D {
 
 		if (useTemp) {
 			// because we copy MSAA into no msaa, it should passed as BLIT
+			const clip = clipRect ? clipRect.intersection(this._rect) : this._rect;
+
+			TMP_POINT.setTo(clip.x, clip.y);
+
 			this._stage.filterManager.copyPixels(
 				target,
 				this,
-				this._rect,
+				clip,
 				TMP_POINT,
 				useBlend,
 				blendMode // apply blend mode if this needed.

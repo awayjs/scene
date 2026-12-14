@@ -603,6 +603,7 @@ export class DisplayObject extends AssetBase implements IBitmapDrawable, IContai
 		this._filters = v;
 		this._invalidateStyle();
 		this.invalidate();
+		this._invalidateHierarchicalProperty(HierarchicalProperty.COLOR_TRANSFORM);
 	}
 
 	public get filters() {
