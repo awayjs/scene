@@ -549,18 +549,9 @@ export class Timeline {
 		if (child._adapter && (<IDisplayObjectAdapter> child.adapter).isColorTransformByScript())
 			return;
 
-		i *= 8;
-		const props_stream = timeline.properties_stream_f32_ct;
 		const new_ct = child.transform.colorTransform || (child.transform.colorTransform = new ColorTransform());
 
-		new_ct._rawData[0] = props_stream[i++];
-		new_ct._rawData[1] = props_stream[i++];
-		new_ct._rawData[2] = props_stream[i++];
-		new_ct._rawData[3] = props_stream[i++];
-		new_ct._rawData[4] = props_stream[i++];
-		new_ct._rawData[5] = props_stream[i++];
-		new_ct._rawData[6] = props_stream[i++];
-		new_ct._rawData[7] = props_stream[i];
+		new_ct.copyRawDataFrom(timeline.properties_stream_f32_ct, i * 8);
 
 		child.transform.invalidateColorTransform();
 	}
