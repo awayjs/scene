@@ -99,7 +99,7 @@ export class Timeline {
 	public properties_stream_f32_mtx_all: ArrayBufferView;	// list of floats
 	public properties_stream_f32_mtx_scale_rot: ArrayBufferView;	// list of floats
 	public properties_stream_f32_mtx_pos: ArrayBufferView;	// list of floats
-	public properties_stream_f32_ct: ArrayBufferView;	// list of floats
+	public properties_stream_f32_ct: Float32Array;	// list of floats
 	public properties_stream_strings: string[];
 
 	public properties_stream_filters: IFilter[];
