@@ -1968,8 +1968,6 @@ export class TextField extends DisplayObjectContainer {
 		if (this._textDirty) {
 			this._positionsDirty = true;
 			this._lastWordsCount = this.words.length;
-			this.char_positions_x.length = 0;
-			this.char_positions_y.length = 0;
 			this.words.length = 0;
 			this.lines_wordStartIndices.length = 0;
 			this.lines_wordEndIndices.length = 0;
@@ -2004,7 +2002,13 @@ export class TextField extends DisplayObjectContainer {
 		//	if we have AUTOSIZE!=None
 
 		if (this._positionsDirty) {
+			this.char_positions_x.length = 0;
+			this.char_positions_y.length = 0;
 			this._glyphsDirty = true;
+
+			if (!this._labelData)
+				this._textShapesDirty = true;
+
 			if (this._iText != '' && this._textFormats[0] != null) {
 				//console.log("TextField getWordPositions", this.id, this.words);
 				this.getWordPositions(this._textFormats[0]);
