@@ -1511,20 +1511,7 @@ export class TextField extends DisplayObjectContainer {
 		this._labelData = null;
 		this._text = value;
 
-		if (value != '' && ((value.charCodeAt(value.length - 1) == 13) || (value.charCodeAt(value.length - 1) == 10))) {
-			value = value.slice(0, value.length - 1);
-		}
-		if (value != '' && (value.length >= 3
-			&& value[value.length - 1] == 'n' && value[value.length - 2] == '\\' && value[value.length - 3] == '\\')) {
-			value = value.slice(0, value.length - 3);
-		}
-		if (value != '' && (value.length >= 3 && value[value.length - 1] == 'n' && value[value.length - 2] == '\\')) {
-			value = value.slice(0, value.length - 2);
-		}
-
-		for (const m of MNEMOS) {
-			value = value.replace(m.test, m.replace);
-		}
+		value = this._formatInternalText(value);
 
 		this._iText = value;
 		this._iTextWoLineBreaks = value.replace(/(\r\n|\n|\\n|\r)/gm,'');
@@ -2963,15 +2950,54 @@ export class TextField extends DisplayObjectContainer {
 	 *
 	 * @param newText The string to append to the existing text.
 	 */
+	private _formatInternalText(value: string): string {
+		if (value != '' && ((value.charCodeAt(value.length - 1) == 13) || (value.charCodeAt(value.length - 1) == 10))) {
+			value = value.slice(0, value.length - 1);
+		}
+		if (value != '' && (value.length >= 3
+			&& value[value.length - 1] == 'n' && value[value.length - 2] == '\\' && value[value.length - 3] == '\\')) {
+			value = value.slice(0, value.length - 3);
+		}
+		if (value != '' && (value.length >= 3 && value[value.length - 1] == 'n' && value[value.length - 2] == '\\')) {
+			value = value.slice(0, value.length - 2);
+		}
+
+		for (const m of MNEMOS) {
+			value = value.replace(m.test, m.replace);
+		}
+		return value;
+	}
+
 	public appendText(newText: string) {
-		// append zero lenght text
+		newText = (newText == undefined) ? '' : newText.toString();
 		if (!newText.length) {
 			return;
 		}
 
-		this._iText += newText;
-		this._textDirty = true;
+		newText = newText.replace(String.fromCharCode(160), ' ');
 
+		this._labelData = null;
+		this._text += newText;
+
+		const formatted = this._formatInternalText(this._text);
+		this._iText = formatted;
+		this._iTextWoLineBreaks = formatted.replace(/(\r\n|\n|\\n|\r)/gm, '');
+
+		const fmt = this.newTextFormat;
+		if (!this._textFormats || !this._textFormats.length) {
+			this._textFormats = [fmt];
+			this._textFormatsIdx = [this._iText.length];
+		} else {
+			const last = this._textFormats.length - 1;
+			if (this._textFormats[last] && this._textFormats[last].equal(fmt)) {
+				this._textFormatsIdx[last] = this._iText.length;
+			} else {
+				this._textFormats.push(fmt);
+				this._textFormatsIdx.push(this._iText.length);
+			}
+		}
+
+		this._textDirty = true;
 		this.invalidate();
 	}
 
@@ -3148,6 +3174,7 @@ export class TextField extends DisplayObjectContainer {
 	 * @throws RangeError The line number specified is out of range.
 	 */
 	public getLineMetrics(lineIndex: number /*int*/): TextLineMetrics {
+		this.reConstruct();
 		const newLineMetrics = new TextLineMetrics();
 
 		if (!this.lines_width.length) {
@@ -3163,10 +3190,6 @@ export class TextField extends DisplayObjectContainer {
 		newLineMetrics.width = this.lines_width[lineIndex];
 		newLineMetrics.height = this.lines_height[lineIndex];
 
-		//newLineMetrics.ascent=
-		//newLineMetrics.descent
-		//newLineMetrics.height
-		//newLineMetrics.leading
 		return newLineMetrics;
 	}
 
@@ -3180,6 +3203,7 @@ export class TextField extends DisplayObjectContainer {
 	 * @throws RangeError The line number specified is out of range.
 	 */
 	public getLineOffset(lineIndex: number /*int*/): number /*int*/ {
+		this.reConstruct();
 		if (this.lines_charIdx_start.length == 0) {
 			return 0;
 		}
@@ -3198,13 +3222,14 @@ export class TextField extends DisplayObjectContainer {
 	 * @throws RangeError The line number specified is out of range.
 	 */
 	public getLineText(lineIndex: number /*int*/): string {
+		this.reConstruct();
 		if (this.lines_charIdx_start.length == 0) {
 			return '';
 		}
 		if (lineIndex >= this.lines_width.length)
 			lineIndex = this.lines_width.length - 1;
 
-		return this._iText.slice(this.lines_charIdx_start[lineIndex], this.lines_charIdx_end[lineIndex]);
+		return this._iTextWoLineBreaks.slice(this.lines_charIdx_start[lineIndex], this.lines_charIdx_end[lineIndex]);
 	}
 
 	/**
