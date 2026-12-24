@@ -2941,19 +2941,8 @@ export class TextField extends DisplayObjectContainer {
 		}
 	}
 
-	/**
-	 * Appends the string specified by the <code>newText</code> parameter to the
-	 * end of the text of the text field. This method is more efficient than an
-	 * addition assignment(<code>+=</code>) on a <code>text</code> property
-	 * (such as <code>someTextField.text += moreText</code>), particularly for a
-	 * text field that contains a significant amount of content.
-	 *
-	 * @param newText The string to append to the existing text.
-	 */
 	private _formatInternalText(value: string): string {
-		if (value != '' && ((value.charCodeAt(value.length - 1) == 13) || (value.charCodeAt(value.length - 1) == 10))) {
-			value = value.slice(0, value.length - 1);
-		}
+		// FP keeps a trailing CR/LF in the layout text
 		if (value != '' && (value.length >= 3
 			&& value[value.length - 1] == 'n' && value[value.length - 2] == '\\' && value[value.length - 3] == '\\')) {
 			value = value.slice(0, value.length - 3);
@@ -2968,36 +2957,31 @@ export class TextField extends DisplayObjectContainer {
 		return value;
 	}
 
+	/**
+	 * Appends the string specified by the <code>newText</code> parameter to the
+	 * end of the text of the text field. This method is more efficient than an
+	 * addition assignment(<code>+=</code>) on a <code>text</code> property
+	 * (such as <code>someTextField.text += moreText</code>), particularly for a
+	 * text field that contains a significant amount of content.
+	 *
+	 * @param newText The string to append to the existing text.
+	 */
 	public appendText(newText: string) {
-		newText = (newText == undefined) ? '' : newText.toString();
+		// append zero lenght text
 		if (!newText.length) {
 			return;
 		}
 
-		newText = newText.replace(String.fromCharCode(160), ' ');
-
 		this._labelData = null;
 		this._text += newText;
-
-		const formatted = this._formatInternalText(this._text);
-		this._iText = formatted;
-		this._iTextWoLineBreaks = formatted.replace(/(\r\n|\n|\\n|\r)/gm, '');
-
-		const fmt = this.newTextFormat;
-		if (!this._textFormats || !this._textFormats.length) {
-			this._textFormats = [fmt];
+		this._iText += newText;
+		if (!this._textFormats || !this._textFormats.length || !this._textFormats[0]) {
+			this._textFormats = [this.newTextFormat];
 			this._textFormatsIdx = [this._iText.length];
-		} else {
-			const last = this._textFormats.length - 1;
-			if (this._textFormats[last] && this._textFormats[last].equal(fmt)) {
-				this._textFormatsIdx[last] = this._iText.length;
-			} else {
-				this._textFormats.push(fmt);
-				this._textFormatsIdx.push(this._iText.length);
-			}
 		}
-
+		this._iTextWoLineBreaks = this._iText.replace(/(\r\n|\n|\\n|\r)/gm, '');
 		this._textDirty = true;
+
 		this.invalidate();
 	}
 
