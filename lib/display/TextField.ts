@@ -1511,20 +1511,7 @@ export class TextField extends DisplayObjectContainer {
 		this._labelData = null;
 		this._text = value;
 
-		if (value != '' && ((value.charCodeAt(value.length - 1) == 13) || (value.charCodeAt(value.length - 1) == 10))) {
-			value = value.slice(0, value.length - 1);
-		}
-		if (value != '' && (value.length >= 3
-			&& value[value.length - 1] == 'n' && value[value.length - 2] == '\\' && value[value.length - 3] == '\\')) {
-			value = value.slice(0, value.length - 3);
-		}
-		if (value != '' && (value.length >= 3 && value[value.length - 1] == 'n' && value[value.length - 2] == '\\')) {
-			value = value.slice(0, value.length - 2);
-		}
-
-		for (const m of MNEMOS) {
-			value = value.replace(m.test, m.replace);
-		}
+		value = this._formatInternalText(value);
 
 		this._iText = value;
 		this._iTextWoLineBreaks = value.replace(/(\r\n|\n|\\n|\r)/gm,'');
@@ -2954,6 +2941,22 @@ export class TextField extends DisplayObjectContainer {
 		}
 	}
 
+	private _formatInternalText(value: string): string {
+		// FP keeps a trailing CR/LF in the layout text
+		if (value != '' && (value.length >= 3
+			&& value[value.length - 1] == 'n' && value[value.length - 2] == '\\' && value[value.length - 3] == '\\')) {
+			value = value.slice(0, value.length - 3);
+		}
+		if (value != '' && (value.length >= 3 && value[value.length - 1] == 'n' && value[value.length - 2] == '\\')) {
+			value = value.slice(0, value.length - 2);
+		}
+
+		for (const m of MNEMOS) {
+			value = value.replace(m.test, m.replace);
+		}
+		return value;
+	}
+
 	/**
 	 * Appends the string specified by the <code>newText</code> parameter to the
 	 * end of the text of the text field. This method is more efficient than an
@@ -2969,7 +2972,14 @@ export class TextField extends DisplayObjectContainer {
 			return;
 		}
 
+		this._labelData = null;
+		this._text += newText;
 		this._iText += newText;
+		if (!this._textFormats || !this._textFormats.length || !this._textFormats[0]) {
+			this._textFormats = [this.newTextFormat];
+			this._textFormatsIdx = [this._iText.length];
+		}
+		this._iTextWoLineBreaks = this._iText.replace(/(\r\n|\n|\\n|\r)/gm, '');
 		this._textDirty = true;
 
 		this.invalidate();
@@ -3148,6 +3158,7 @@ export class TextField extends DisplayObjectContainer {
 	 * @throws RangeError The line number specified is out of range.
 	 */
 	public getLineMetrics(lineIndex: number /*int*/): TextLineMetrics {
+		this.reConstruct();
 		const newLineMetrics = new TextLineMetrics();
 
 		if (!this.lines_width.length) {
@@ -3163,10 +3174,6 @@ export class TextField extends DisplayObjectContainer {
 		newLineMetrics.width = this.lines_width[lineIndex];
 		newLineMetrics.height = this.lines_height[lineIndex];
 
-		//newLineMetrics.ascent=
-		//newLineMetrics.descent
-		//newLineMetrics.height
-		//newLineMetrics.leading
 		return newLineMetrics;
 	}
 
@@ -3180,6 +3187,7 @@ export class TextField extends DisplayObjectContainer {
 	 * @throws RangeError The line number specified is out of range.
 	 */
 	public getLineOffset(lineIndex: number /*int*/): number /*int*/ {
+		this.reConstruct();
 		if (this.lines_charIdx_start.length == 0) {
 			return 0;
 		}
@@ -3198,13 +3206,14 @@ export class TextField extends DisplayObjectContainer {
 	 * @throws RangeError The line number specified is out of range.
 	 */
 	public getLineText(lineIndex: number /*int*/): string {
+		this.reConstruct();
 		if (this.lines_charIdx_start.length == 0) {
 			return '';
 		}
 		if (lineIndex >= this.lines_width.length)
 			lineIndex = this.lines_width.length - 1;
 
-		return this._iText.slice(this.lines_charIdx_start[lineIndex], this.lines_charIdx_end[lineIndex]);
+		return this._iTextWoLineBreaks.slice(this.lines_charIdx_start[lineIndex], this.lines_charIdx_end[lineIndex]);
 	}
 
 	/**
