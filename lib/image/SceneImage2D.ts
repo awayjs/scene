@@ -820,9 +820,13 @@ export class SceneImage2D extends BitmapImage2D {
 
 		// todo By this line we flip normals, and cull will be broken
 		// 	NEED FIX THIS ASAP, or flip cull state
+		// the draw root carries the draw matrix; the source node skips only its own transform
+		root.transform.matrix3D = mat3d;
+
+		// camera keeps the fixed flip and depth offset, independent of the draw matrix
+		mat3d.identity();
 		mat3d.appendScale(1, -1, 1);
 		mat3d.appendTranslation(0, this._rect.height, 1000);
-
 		mat3d.invert();
 		transform.matrix3D = mat3d;
 
