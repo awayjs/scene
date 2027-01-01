@@ -77,7 +77,6 @@ export class SceneImage2D extends BitmapImage2D {
 	private static _view: View;
 	private static _billboardView: View;
 	private static _partition: Partition;
-	private static _global: DisplayObjectContainer;
 	private static _root: DisplayObjectContainer;
 	private static _rootNode: ContainerNode;
 	private static _billboardPartition: Partition;
@@ -194,10 +193,9 @@ export class SceneImage2D extends BitmapImage2D {
 
 		//create the view
 		SceneImage2D._view = new View(projection, this._stage);
-		SceneImage2D._global = new DisplayObjectContainer();
 		SceneImage2D._root = new DisplayObjectContainer();
-		SceneImage2D._partition = new Partition(SceneImage2D._global);
-		SceneImage2D._rootNode = SceneImage2D._partition.globalNode.addChildAt(SceneImage2D._root, 0);
+		SceneImage2D._partition = new Partition(SceneImage2D._root);
+		SceneImage2D._rootNode = SceneImage2D._partition.globalNode;
 		SceneImage2D._renderer = <DefaultRenderer> RenderGroup
 			.getInstance(DefaultRenderer)
 			.getRenderer(SceneImage2D._view, SceneImage2D._rootNode);
@@ -768,6 +766,32 @@ export class SceneImage2D extends BitmapImage2D {
 
 		const useTemp = useBlend || nativeMSAA;
 
+		const transform = renderer.view.projection.transform;
+		const mat3d = transform.matrix3D;
+		mat3d.identity();
+
+		if (matrix) {
+			const raw = mat3d._rawData;
+			raw[0] = matrix.a;
+			raw[1] = matrix.b;
+			raw[4] = matrix.c;
+			raw[5] = matrix.d;
+			raw[10] = 1;
+			raw[12] = matrix.tx;
+			raw[13] = matrix.ty;
+		}
+
+		// todo By this line we flip normals, and cull will be broken
+		// 	NEED FIX THIS ASAP, or flip cull state
+		mat3d.appendScale(1, -1, 1);
+		mat3d.appendTranslation(0, this._rect.height, 1000);
+
+		if (!mat3d.invert()) {
+			// A singular draw matrix renders nothing; leave the destination unchanged.
+			return;
+		}
+		transform.matrix3D = mat3d;
+
 		// lazy filling
 		// we require fill image with initial color, because we not doing this immediate
 		// and when blend is required, because we should blend with vald color
@@ -804,30 +828,6 @@ export class SceneImage2D extends BitmapImage2D {
 				// this._stage.copyPixels(this, target, this._rect, TMP_POINT, null, null, false);
 			}
 		}
-
-		const transform = renderer.view.projection.transform;
-		const mat3d = transform.matrix3D;
-		mat3d.identity();
-
-		if (matrix) {
-			const raw = mat3d._rawData;
-			raw[0] = matrix.a;
-			raw[1] = matrix.b;
-			raw[4] = matrix.c;
-			raw[5] = matrix.d;
-			raw[10] = 1;
-			raw[12] = matrix.tx;
-			raw[13] = matrix.ty;
-		}
-
-		root.transform.matrix3D = mat3d;
-
-		// todo By this line we flip normals, and cull will be broken
-		// 	NEED FIX THIS ASAP, or flip cull state
-		mat3d.identity();
-		mat3d.appendScale(1, -1, 1);
-		mat3d.appendTranslation(0, this._rect.height, -1000);
-		transform.matrix3D = mat3d;
 
 		renderer.antiAlias = (internal ? this.antialiasQuality :  (<any>target).antialiasQuality) || 0;
 
