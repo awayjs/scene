@@ -736,6 +736,38 @@ export class SceneImage2D extends BitmapImage2D {
 		billboard.style.image = null;
 	}
 
+	private static _attachOffstageMaskTops(
+		obj: DisplayObject,
+		source: DisplayObject,
+		sourceTop: DisplayObject,
+		rootNode: ContainerNode,
+		tops: ContainerNode[],
+		parents: ContainerNode[]
+	): void {
+		const mask: DisplayObject = obj.mask;
+		if (mask) {
+			let maskTop: DisplayObject = mask;
+			while (maskTop.parent && maskTop !== source)
+				maskTop = maskTop.parent;
+
+			if (maskTop !== source && maskTop !== sourceTop && !Partition.isGlobalContainer(maskTop)) {
+				const node: ContainerNode = rootNode.partitionNode.getNode(maskTop);
+				if (tops.indexOf(node) === -1) {
+					tops.push(node);
+					parents.push(node.parent);
+					node.setParent(rootNode);
+				}
+			}
+		}
+
+		const children: DisplayObject[] = (<any> obj)._children;
+		if (children) {
+			const len: number = children.length;
+			for (let i: number = 0; i < len; i++)
+				SceneImage2D._attachOffstageMaskTops(children[i], source, sourceTop, rootNode, tops, parents);
+		}
+	}
+
 	private _drawAsDisplay(
 		source: DisplayObject, matrix?: Matrix, colorTransform?: ColorTransform,
 		blendMode: string = '', clipRect?: Rectangle, _smoothing?: boolean
@@ -841,19 +873,26 @@ export class SceneImage2D extends BitmapImage2D {
 		renderer.view.width = this.width;
 		renderer.view.height = this.height;
 
-		// The source may already have a node in this hierarchy, under the
-		// node of an ancestor drawn earlier. Keep that parent, so the node
-		// is returned to it after the draw and the ancestor's tree stays
-		// connected.
-		// Build the tree of an off-stage source from its top, so sibling
-		// masks outside the source are in place when it is drawn.
+		// Keep the source's existing parent so an ancestor's tree stays
+		// connected, and parent off-stage mask trees under rootNode so
+		// masks outside the source receive the draw matrix.
 		let top: DisplayObject = source;
 
 		while (top.parent)
 			top = top.parent;
 
-		if (top !== source && !Partition.isGlobalContainer(top))
-			rootNode.partitionNode.getNode(top);
+		let topNode: ContainerNode = null;
+		let topParent: ContainerNode = null;
+
+		if (top !== source && !Partition.isGlobalContainer(top)) {
+			topNode = rootNode.partitionNode.getNode(top);
+			topParent = topNode.parent;
+			topNode.setParent(rootNode);
+		}
+
+		const maskTops: ContainerNode[] = [];
+		const maskTopParents: ContainerNode[] = [];
+		SceneImage2D._attachOffstageMaskTops(source, source, top, rootNode, maskTops, maskTopParents);
 
 		const sourceParent: ContainerNode = rootNode.partitionNode.getNode(source).parent;
 		const sourceNode: ContainerNode = rootNode.addChildAt(source, 0);
@@ -882,6 +921,12 @@ export class SceneImage2D extends BitmapImage2D {
 		rootNode.removeChildAt(0);
 
 		sourceNode.setParent(sourceParent);
+
+		for (let i: number = maskTops.length - 1; i >= 0; i--)
+			maskTops[i].setParent(maskTopParents[i]);
+
+		if (topNode)
+			topNode.setParent(topParent);
 
 		sourceNode.transformDisabled = transformDisabled;
 		sourceNode.timelineMasksDisabled = timelineMasksDisabled;
