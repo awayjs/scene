@@ -198,6 +198,8 @@ export class SceneImage2D extends BitmapImage2D {
 		SceneImage2D._root = new DisplayObjectContainer();
 		SceneImage2D._partition = new Partition(SceneImage2D._global);
 		SceneImage2D._rootNode = SceneImage2D._partition.globalNode.addChildAt(SceneImage2D._root, 0);
+		// Off-stage tops adopt the draw root, so they receive the draw matrix.
+		SceneImage2D._partition.adopter = SceneImage2D._rootNode;
 		SceneImage2D._renderer = <DefaultRenderer> RenderGroup
 			.getInstance(DefaultRenderer)
 			.getRenderer(SceneImage2D._view, SceneImage2D._rootNode);
