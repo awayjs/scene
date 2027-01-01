@@ -77,6 +77,7 @@ export class SceneImage2D extends BitmapImage2D {
 	private static _view: View;
 	private static _billboardView: View;
 	private static _partition: Partition;
+	private static _global: DisplayObjectContainer;
 	private static _root: DisplayObjectContainer;
 	private static _rootNode: ContainerNode;
 	private static _billboardPartition: Partition;
@@ -184,18 +185,19 @@ export class SceneImage2D extends BitmapImage2D {
 	private createRenderer() {
 		//create the projection
 		const projection = new PerspectiveProjection();
-		projection.coordinateSystem = CoordinateSystem.RIGHT_HANDED;
+		projection.coordinateSystem = CoordinateSystem.LEFT_HANDED;
 		projection.originX = -1;
-		projection.originY = 1;
+		projection.originY = -1;
 		projection.transform = new Transform();
-		projection.transform.scaleTo(1, -1, 1);
 		projection.transform.moveTo(0, 0, -1000);
+		projection.transform.lookAt(new Vector3D());
 
 		//create the view
 		SceneImage2D._view = new View(projection, this._stage);
+		SceneImage2D._global = new DisplayObjectContainer();
 		SceneImage2D._root = new DisplayObjectContainer();
-		SceneImage2D._partition = new Partition(SceneImage2D._root);
-		SceneImage2D._rootNode = SceneImage2D._partition.globalNode;
+		SceneImage2D._partition = new Partition(SceneImage2D._global);
+		SceneImage2D._rootNode = SceneImage2D._partition.globalNode.addChildAt(SceneImage2D._root, 0);
 		SceneImage2D._renderer = <DefaultRenderer> RenderGroup
 			.getInstance(DefaultRenderer)
 			.getRenderer(SceneImage2D._view, SceneImage2D._rootNode);
@@ -803,8 +805,7 @@ export class SceneImage2D extends BitmapImage2D {
 			}
 		}
 
-		const transform = renderer.view.projection.transform;
-		const mat3d = transform.matrix3D;
+		const mat3d = root.transform.matrix3D;
 		mat3d.identity();
 
 		if (matrix) {
@@ -818,16 +819,7 @@ export class SceneImage2D extends BitmapImage2D {
 			raw[13] = matrix.ty;
 		}
 
-		// todo By this line we flip normals, and cull will be broken
-		// 	NEED FIX THIS ASAP, or flip cull state
-		// the draw root carries the draw matrix
-		mat3d.appendTranslation(0, -this._rect.height, 0);
 		root.transform.matrix3D = mat3d;
-
-		mat3d.identity();
-		mat3d.appendScale(1, -1, 1);
-		mat3d.appendTranslation(0, 0, -1000);
-		transform.matrix3D = mat3d;
 
 		renderer.antiAlias = (internal ? this.antialiasQuality :  (<any>target).antialiasQuality) || 0;
 
