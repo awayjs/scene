@@ -185,12 +185,12 @@ export class SceneImage2D extends BitmapImage2D {
 	private createRenderer() {
 		//create the projection
 		const projection = new PerspectiveProjection();
-		projection.coordinateSystem = CoordinateSystem.LEFT_HANDED;
+		projection.coordinateSystem = CoordinateSystem.RIGHT_HANDED;
 		projection.originX = -1;
-		projection.originY = -1;
+		projection.originY = 1;
 		projection.transform = new Transform();
+		projection.transform.scaleTo(1, -1, 1);
 		projection.transform.moveTo(0, 0, -1000);
-		projection.transform.lookAt(new Vector3D());
 
 		//create the view
 		SceneImage2D._view = new View(projection, this._stage);
@@ -805,7 +805,8 @@ export class SceneImage2D extends BitmapImage2D {
 			}
 		}
 
-		const mat3d = root.transform.matrix3D;
+		const transform = renderer.view.projection.transform;
+		const mat3d = transform.matrix3D;
 		mat3d.identity();
 
 		if (matrix) {
@@ -820,6 +821,13 @@ export class SceneImage2D extends BitmapImage2D {
 		}
 
 		root.transform.matrix3D = mat3d;
+
+		// todo By this line we flip normals, and cull will be broken
+		// 	NEED FIX THIS ASAP, or flip cull state
+		mat3d.identity();
+		mat3d.appendScale(1, -1, 1);
+		mat3d.appendTranslation(0, this._rect.height, -1000);
+		transform.matrix3D = mat3d;
 
 		renderer.antiAlias = (internal ? this.antialiasQuality :  (<any>target).antialiasQuality) || 0;
 
