@@ -77,7 +77,6 @@ export class SceneImage2D extends BitmapImage2D {
 	private static _view: View;
 	private static _billboardView: View;
 	private static _partition: Partition;
-	private static _global: DisplayObjectContainer;
 	private static _root: DisplayObjectContainer;
 	private static _rootNode: ContainerNode;
 	private static _billboardPartition: Partition;
@@ -194,10 +193,9 @@ export class SceneImage2D extends BitmapImage2D {
 
 		//create the view
 		SceneImage2D._view = new View(projection, this._stage);
-		SceneImage2D._global = new DisplayObjectContainer();
 		SceneImage2D._root = new DisplayObjectContainer();
-		SceneImage2D._partition = new Partition(SceneImage2D._global);
-		SceneImage2D._rootNode = SceneImage2D._partition.globalNode.addChildAt(SceneImage2D._root, 0);
+		SceneImage2D._partition = new Partition(SceneImage2D._root);
+		SceneImage2D._rootNode = SceneImage2D._partition.globalNode;
 		SceneImage2D._renderer = <DefaultRenderer> RenderGroup
 			.getInstance(DefaultRenderer)
 			.getRenderer(SceneImage2D._view, SceneImage2D._rootNode);
@@ -820,13 +818,12 @@ export class SceneImage2D extends BitmapImage2D {
 			raw[13] = matrix.ty;
 		}
 
-		root.transform.matrix3D = mat3d;
-
 		// todo By this line we flip normals, and cull will be broken
 		// 	NEED FIX THIS ASAP, or flip cull state
-		mat3d.identity();
 		mat3d.appendScale(1, -1, 1);
-		mat3d.appendTranslation(0, this._rect.height, -1000);
+		mat3d.appendTranslation(0, this._rect.height, 1000);
+
+		mat3d.invert();
 		transform.matrix3D = mat3d;
 
 		renderer.antiAlias = (internal ? this.antialiasQuality :  (<any>target).antialiasQuality) || 0;
