@@ -195,6 +195,7 @@ export class SceneImage2D extends BitmapImage2D {
 		SceneImage2D._view = new View(projection, this._stage);
 		SceneImage2D._root = new DisplayObjectContainer();
 		SceneImage2D._partition = new Partition(SceneImage2D._root);
+		SceneImage2D._partition.drawHierarchy = true;
 		SceneImage2D._rootNode = SceneImage2D._partition.globalNode;
 		SceneImage2D._renderer = <DefaultRenderer> RenderGroup
 			.getInstance(DefaultRenderer)
